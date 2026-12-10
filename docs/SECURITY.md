@@ -52,10 +52,12 @@ rules), the others still hold.
   and no `'unsafe-eval'`. All scripts, styles, fonts and sounds are
   embedded in the binary and served from the same origin. There are no
   inline scripts and no third-party hosts, so injected markup cannot run.
-- `frame-ancestors`: `'none'` by default. It is configurable
-  (`frameAncestors`) so that the [arcade
-  launcher](https://github.com/rom/arcadelauncher) can frame the game. List
-  only the launcher's origin there.
+- `frame-ancestors 'self'` by default, plus `X-Frame-Options: SAMEORIGIN`
+  while `frameAncestors` is empty. Other sites cannot frame the game. The
+  [arcade launcher](https://github.com/rom/arcadelauncher) rewrites this
+  header for its own origin when it proxies the game, so it needs no setting.
+  If you embed the game somewhere else, list only that origin in
+  `frameAncestors`.
 - `X-Content-Type-Options: nosniff`.
 - `Referrer-Policy: no-referrer`.
 - a restrictive `Permissions-Policy` (no camera, microphone, geolocation,
@@ -187,12 +189,15 @@ sets `no_new_privs` on every thread.
 logs this at startup, for example:
 
 ```
-sandbox applied: capabilities: effective, permitted, inheritable and ambient sets cleared
-sandbox applied: no_new_privs
-sandbox applied: landlock ABI 7 (fs+net+scope): read-only /etc/mad-marbles/tls, …; read-write /var/lib/mad-marbles
-sandbox applied: seccomp: 80 syscalls denied, socket families limited to unix/inet/inet6, MPTCP and clone namespace flags denied
-sandbox skipped: capability bounding set: kept (no CAP_SETPCAP; harmless with no_new_privs and no exec)
+level=INFO msg=sandbox applied="capabilities: all sets cleared (effective, permitted, inheritable, ambient, bounding)"
+level=INFO msg=sandbox applied=no_new_privs
+level=INFO msg=sandbox applied="core dumps disabled (RLIMIT_CORE=0, not dumpable)"
+level=INFO msg=sandbox applied="landlock ABI 7 (fs+net+scope): read-only /etc/mad-marbles/tls, …; read-write /var/lib/mad-marbles"
+level=INFO msg=sandbox applied="seccomp: 80 syscalls denied, socket families limited to unix/inet/inet6, MPTCP and clone namespace flags denied"
 ```
+
+Steps that could not be applied are logged as warnings (`msg=sandbox skipped=…`). The exact wording
+depends on the kernel.
 
 **Verify a running server.**
 
@@ -315,8 +320,8 @@ enabled.
 
 ## 10. Operator checklist
 
-- [ ] Build with `CGO_ENABLED=0`. The startup log must show `landlock ABI …`
-      and `seccomp: …` under "sandbox applied".
+- [ ] Build with `CGO_ENABLED=0` (`make build` does). The startup log must
+      show `msg=sandbox` lines with `landlock ABI …` and `seccomp: …`.
 - [ ] Run under the shipped systemd unit (or the container setup). Do not
       run as root. If you must start as root, pass `-user madmarbles`.
 - [ ] TLS:
@@ -329,8 +334,8 @@ enabled.
   - [ ] Listen on `127.0.0.1`.
   - [ ] Set `trustProxyHeaders` and `trustedProxies` to the proxy only.
   - [ ] Drop `CAP_NET_BIND_SERVICE` and set `PrivateUsers=yes` in the unit.
-- [ ] `frameAncestors`: leave empty, unless the game runs inside the arcade
-      launcher. Then list only the launcher origin.
+- [ ] `frameAncestors`: leave empty. The arcade launcher does not need it;
+      list an origin only if another site must embed the game.
 - [ ] Adapt `SocketBindAllow=` in the unit and the SELinux port labels if
       you change ports.
 - [ ] Check the kernel:

@@ -77,8 +77,16 @@ class App {
   }
 
   bindGlobal() {
+    // Any key, click or touch wakes the title screen from attract mode; the
+    // waking input is swallowed so it does not also press a menu button.
+    const wake = (e) => {
+      this.idle = 0;
+      if (this.attract) { this.endAttract(); e.preventDefault(); e.stopImmediatePropagation(); }
+    };
+    for (const ev of ['keydown', 'pointerdown']) addEventListener(ev, wake, { capture: true });
     input.onAction((a) => {
       this.idle = 0;
+      if (this.attract) { this.endAttract(); return; }
       switch (a) {
         case 'pause':
           if (this.mode === 'play' && !ui.screenOpen()) this.pause();
@@ -150,6 +158,7 @@ class App {
   // ------------------------------------------------------------------ flow
 
   toTitle() {
+    this.endAttract();
     this.mode = 'menu';
     this.showHud(false);
     ui.titleScreen(this);
@@ -299,9 +308,40 @@ class App {
 
   // ------------------------------------------------------------------- loop
 
+  // Attract mode: after cfg.attractMode idle seconds on the title screen the
+  // menu fades out and the demo tours other courses until someone touches a
+  // control.
+  updateAttract(dt) {
+    const limit = this.cfg.attractMode || 0;
+    if (limit <= 0 || this.mode !== 'menu' || ui.currentName() !== 'title') {
+      this.idle = 0;
+      if (this.attract) this.endAttract();
+      return;
+    }
+    this.idle += dt;
+    if (!this.attract && this.idle > limit) {
+      this.attract = true;
+      this.attractT = 0;
+      document.body.classList.add('attract');
+    }
+    if (this.attract && (this.attractT += dt) > 25) {
+      this.attractT = 0;
+      const n = this.levels.length || 1;
+      this.game.demo(1 + Math.floor(Math.random() * n)).catch(() => {});
+    }
+  }
+
+  endAttract() {
+    if (!this.attract) return;
+    this.attract = false;
+    this.idle = 0;
+    document.body.classList.remove('attract');
+  }
+
   loop(now) {
     const dt = Math.min(0.1, (now - this.last) / 1000);
     this.last = now;
+    this.updateAttract(dt);
     if (this.mode === 'paused') this.game.still();
     else this.game.frame(dt);
     // FPS meter
