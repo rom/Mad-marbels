@@ -1,0 +1,12 @@
+{
+  "name": "Mad Marbles",
+  "short_name": "Mad Marbles",
+  "description": "Roll your marble down isometric courses against the clock.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#120626",
+  "theme_color": "#120626",
+  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

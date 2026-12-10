@@ -1,0 +1,6 @@
+/bin/
+/data/
+/certs/
+/build/
+*.test
+*.out

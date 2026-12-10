@@ -1,0 +1,35 @@
+# docker compose -f deploy/docker/compose.yaml up -d --build
+services:
+  mad-marbles:
+    build:
+      context: ../..
+      dockerfile: deploy/docker/Dockerfile
+    image: mad-marbles:latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    # TLS: uncomment, and mount the certificate directory below.
+    # command: ["-tls-cert", "/tls/fullchain.pem", "-tls-key", "/tls/privkey.pem"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+      # Docker's default seccomp profile stays active; the server adds its own
+      # filter and Landlock on top (both stack).
+    tmpfs:
+      - /tmp:size=8m,mode=1777,noexec,nosuid,nodev
+    volumes:
+      - data:/data
+      # - /etc/mad-marbles/tls:/tls:ro
+    pids_limit: 128
+    mem_limit: 256m
+    cpus: 2
+    ulimits:
+      nofile: 8192
+      core: 0
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  data:

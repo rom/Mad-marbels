@@ -1,0 +1,124 @@
+# systemd unit for the Mad Marbles game server.
+# Install: scripts/install.sh (see docs/SECURITY.md).
+#
+# Identity: a static system user "madmarbles" (created by scripts/install.sh)
+# rather than DynamicUser=, because the TLS key in /etc/mad-marbles/tls is
+# shared with that group (root:madmarbles 0640) and certbot's deploy hook
+# needs a stable group to hand it to. With DynamicUser=yes you would have to
+# use LoadCredential= for the key instead.
+#
+# The server is started unprivileged by systemd, so its own -user/-group
+# switch is not needed here. After binding its listeners it drops the one
+# capability it got (CAP_NET_BIND_SERVICE) and confines itself further with
+# no_new_privs, Landlock and seccomp; the settings below are an independent,
+# outer layer.
+#
+# Exposure score: systemd-analyze security mad-marbles.service
+# Target: below 2.0 ("OK"). This unit scores 1.6 as shipped (systemd 255);
+# about 1.1 without CAP_NET_BIND_SERVICE, with PrivateUsers=yes and an
+# IPAddressAllow= list (server on a port >= 1024 behind a proxy). What keeps
+# it above 0 is inherent to a network server: AF_INET/AF_INET6, the host
+# network, and the few syscalls re-allowed for the in-process sandbox.
+[Unit]
+Description=Mad Marbles game server
+Documentation=file:///usr/local/share/doc/mad-marbles/SECURITY.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStartPre=/usr/local/bin/mad-marbles -config /etc/mad-marbles/config.json -check-config
+ExecStart=/usr/local/bin/mad-marbles -config /etc/mad-marbles/config.json
+# SIGHUP re-reads the TLS certificate and key without dropping players.
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=15s
+
+# --- identity -----------------------------------------------------------------
+User=madmarbles
+Group=madmarbles
+# /var/lib/mad-marbles (scores), created and chowned by systemd
+StateDirectory=mad-marbles
+StateDirectoryMode=0700
+# /etc/mad-marbles (config.json, tls/), read only for the service
+ConfigurationDirectory=mad-marbles
+ConfigurationDirectoryMode=0750
+UMask=0077
+
+# --- capabilities ---------------------------------------------------------------
+# Only to bind ports below 1024 (80/443). The server drops it after binding.
+# Listening on 8080 behind a reverse proxy? Empty both lines and set
+# PrivateUsers=yes below.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+SecureBits=noroot-locked
+
+# --- file system ------------------------------------------------------------------
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+DevicePolicy=closed
+ProtectProc=invisible
+ProcSubset=pid
+ReadWritePaths=/var/lib/mad-marbles
+InaccessiblePaths=-/root -/boot -/media -/mnt -/srv -/opt -/var/log -/var/cache -/var/spool
+# Nothing but the server itself may be executed (no shell, no interpreter).
+NoExecPaths=/
+ExecPaths=/usr/local/bin/mad-marbles
+
+# --- kernel ------------------------------------------------------------------------
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RemoveIPC=yes
+KeyringMode=private
+PrivateIPC=yes
+# A user namespace would make CAP_NET_BIND_SERVICE useless for ports < 1024.
+# Set to yes when the server listens on a high port only.
+PrivateUsers=no
+
+# --- network -----------------------------------------------------------------------
+RestrictNamespaces=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+# Only the ports the server may listen on. Adapt to "port" and
+# "httpRedirectPort" in config.json.
+SocketBindDeny=any
+SocketBindAllow=tcp:80
+SocketBindAllow=tcp:443
+SocketBindAllow=tcp:8080
+SocketBindAllow=tcp:8443
+# The server never connects anywhere. To restrict who may connect to it:
+#IPAddressDeny=any
+#IPAddressAllow=localhost
+#IPAddressAllow=192.168.0.0/16 10.0.0.0/8
+#IPAddressAllow=0.0.0.0/0 ::/0
+
+# --- system calls --------------------------------------------------------------------
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources @mount @debug @cpu-emulation @obsolete @raw-io @reboot @swap @module @clock
+# Re-allow what the built-in sandbox uses to confine itself further
+# (setrlimit: RLIMIT_CORE=0; capset: drop CAP_NET_BIND_SERVICE).
+SystemCallFilter=setrlimit prlimit64 capset prctl seccomp landlock_create_ruleset landlock_add_rule landlock_restrict_self
+SystemCallErrorNumber=EPERM
+
+# --- resources ------------------------------------------------------------------------
+LimitNOFILE=8192
+LimitCORE=0
+TasksMax=256
+MemoryHigh=384M
+MemoryMax=512M
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

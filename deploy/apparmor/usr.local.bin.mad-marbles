@@ -1,0 +1,81 @@
+# AppArmor profile for the Mad Marbles game server (Debian/Ubuntu/SUSE).
+# Install:  sudo cp deploy/apparmor/usr.local.bin.mad-marbles /etc/apparmor.d/
+#           sudo apparmor_parser -r /etc/apparmor.d/usr.local.bin.mad-marbles
+# Check:    sudo aa-status | grep mad-marbles
+# Denials:  journalctl -k | grep 'apparmor="DENIED"'
+#
+# The server never executes programs and never opens outbound connections;
+# it listens on TCP, reads its configuration and TLS files and writes its
+# scores file into its data directory.
+abi <abi/3.0>,
+include <tunables/global>
+
+profile mad-marbles /usr/local/bin/mad-marbles flags=(enforce) {
+  include <abstractions/base>
+
+  # bind ports < 1024; setuid/setgid/setpcap only when started as root with
+  # -user (the built-in sandbox drops them right after binding)
+  capability net_bind_service,
+  capability setuid,
+  capability setgid,
+  capability setpcap,
+
+  network inet stream,
+  network inet6 stream,
+  network unix stream,
+  network unix dgram,
+  deny network raw,
+  deny network packet,
+  deny network netlink,
+
+  signal (receive) peer=unconfined,
+  signal (send, receive) peer=mad-marbles,
+
+  # the binary itself (mapped, never executed by the server)
+  /usr/local/bin/mad-marbles mr,
+
+  # configuration and TLS material, read only
+  /etc/mad-marbles/ r,
+  /etc/mad-marbles/** r,
+  # when certificates are used straight from certbot's directories
+  /etc/letsencrypt/live/*/ r,
+  /etc/letsencrypt/live/*/*.pem r,
+  /etc/letsencrypt/archive/*/ r,
+  /etc/letsencrypt/archive/*/*.pem r,
+
+  # data directory (scores): atomic writes via temp file + rename
+  owner /var/lib/mad-marbles/ rw,
+  owner /var/lib/mad-marbles/** rwk,
+  owner /var/lib/private/mad-marbles/ rw,
+  owner /var/lib/private/mad-marbles/** rwk,
+
+  # user database (only for -user/-group lookups)
+  /etc/passwd r,
+  /etc/group r,
+  /etc/nsswitch.conf r,
+
+  # Go runtime and standard library
+  /etc/localtime r,
+  /usr/share/zoneinfo/** r,
+  /etc/mime.types r,
+  /dev/null rw,
+  /dev/urandom r,
+  /dev/random r,
+  /proc/sys/net/core/somaxconn r,
+  /sys/kernel/mm/transparent_hugepage/hpage_pmd_size r,
+  /sys/devices/system/cpu/online r,
+  /sys/fs/cgroup/** r,
+  owner @{PROC}/@{pid}/** r,
+
+  # never
+  deny /bin/** x,
+  deny /usr/bin/** x,
+  deny /usr/sbin/** x,
+  deny /sbin/** x,
+  deny ptrace,
+  deny mount,
+  deny umount,
+  deny pivot_root,
+  deny @{PROC}/sys/kernel/** w,
+  deny /etc/shadow r,
+}

@@ -1,0 +1,52 @@
+## <summary>Mad Marbles game server.</summary>
+
+########################################
+## <summary>
+##	Read the Mad Marbles configuration.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`madmarbles_read_config',`
+	gen_require(`
+		type madmarbles_etc_t;
+	')
+	files_search_etc($1)
+	list_dirs_pattern($1, madmarbles_etc_t, madmarbles_etc_t)
+	read_files_pattern($1, madmarbles_etc_t, madmarbles_etc_t)
+')
+
+########################################
+## <summary>
+##	Install TLS certificates for Mad Marbles (e.g. from a certbot
+##	deploy hook running in another domain).
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`madmarbles_manage_certs',`
+	gen_require(`
+		type madmarbles_cert_t;
+	')
+	manage_dirs_pattern($1, madmarbles_cert_t, madmarbles_cert_t)
+	manage_files_pattern($1, madmarbles_cert_t, madmarbles_cert_t)
+')
+
+########################################
+## <summary>
+##	Read the Mad Marbles data (scores), e.g. for backups.
+## </summary>
+## <param name="domain">
+##	<summary>Domain allowed access.</summary>
+## </param>
+#
+interface(`madmarbles_read_data',`
+	gen_require(`
+		type madmarbles_var_lib_t;
+	')
+	files_search_var_lib($1)
+	list_dirs_pattern($1, madmarbles_var_lib_t, madmarbles_var_lib_t)
+	read_files_pattern($1, madmarbles_var_lib_t, madmarbles_var_lib_t)
+')
