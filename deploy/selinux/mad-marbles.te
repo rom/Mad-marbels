@@ -1,0 +1,96 @@
+# SELinux policy module for the Mad Marbles game server.
+# Build & install: deploy/selinux/build.sh   (needs selinux-policy-devel)
+#
+# Domain madmarbles_t, entered when systemd executes /usr/local/bin/mad-marbles
+# (madmarbles_exec_t). The server may:
+#   * bind TCP ports labelled http_port_t (80, 443, 8008, ...) or
+#     madmarbles_port_t (8080/8443 by default, see build.sh)
+#   * read its configuration (madmarbles_etc_t) and TLS files (madmarbles_cert_t)
+#   * manage its data directory (madmarbles_var_lib_t)
+# It may NOT make outbound connections (no name_connect at all), execute
+# anything (not even itself), read other services' data or use ptrace.
+policy_module(mad-marbles, 1.0.0)
+
+########################################
+# Declarations
+########################################
+
+type madmarbles_t;
+type madmarbles_exec_t;
+init_daemon_domain(madmarbles_t, madmarbles_exec_t)
+
+# /etc/mad-marbles
+type madmarbles_etc_t;
+files_config_file(madmarbles_etc_t)
+
+# /etc/mad-marbles/tls
+type madmarbles_cert_t;
+files_type(madmarbles_cert_t)
+
+# /var/lib/mad-marbles (scores)
+type madmarbles_var_lib_t;
+files_type(madmarbles_var_lib_t)
+
+# extra listening ports:  semanage port -a -t madmarbles_port_t -p tcp 8080
+type madmarbles_port_t;
+corenet_port(madmarbles_port_t)
+
+type madmarbles_unit_file_t;
+systemd_unit_file(madmarbles_unit_file_t)
+
+########################################
+# Local policy
+########################################
+
+# process: signals to itself (Go runtime), rlimits, capability and
+# privilege drop done by the built-in sandbox
+allow madmarbles_t self:process { signal_perms setrlimit setcap getcap getsched };
+# net_bind_service: ports < 1024; setuid/setgid/setpcap: only used when the
+# server is started as root with -user (not under the shipped unit)
+allow madmarbles_t self:capability { net_bind_service setuid setgid setpcap };
+dontaudit madmarbles_t self:capability { dac_override dac_read_search sys_admin };
+allow madmarbles_t self:fifo_file rw_fifo_file_perms;
+allow madmarbles_t self:unix_dgram_socket create_socket_perms;
+allow madmarbles_t self:unix_stream_socket create_stream_socket_perms;
+
+# network: listen only. No name_connect rule exists for this domain, so
+# every outbound TCP connection is denied.
+allow madmarbles_t self:tcp_socket { create_stream_socket_perms };
+corenet_tcp_bind_generic_node(madmarbles_t)
+corenet_tcp_bind_http_port(madmarbles_t)
+allow madmarbles_t madmarbles_port_t:tcp_socket name_bind;
+corenet_sendrecv_all_client_packets(madmarbles_t)
+
+# configuration and TLS (read only; certificates are replaced by rename, so
+# directories must be listable)
+list_dirs_pattern(madmarbles_t, madmarbles_etc_t, madmarbles_etc_t)
+read_files_pattern(madmarbles_t, madmarbles_etc_t, madmarbles_etc_t)
+list_dirs_pattern(madmarbles_t, madmarbles_cert_t, madmarbles_cert_t)
+read_files_pattern(madmarbles_t, madmarbles_cert_t, madmarbles_cert_t)
+read_lnk_files_pattern(madmarbles_t, madmarbles_cert_t, madmarbles_cert_t)
+
+# data directory: atomic writes (temp file + rename) and fsync
+manage_dirs_pattern(madmarbles_t, madmarbles_var_lib_t, madmarbles_var_lib_t)
+manage_files_pattern(madmarbles_t, madmarbles_var_lib_t, madmarbles_var_lib_t)
+files_var_lib_filetrans(madmarbles_t, madmarbles_var_lib_t, { dir file })
+
+# what the Go runtime and standard library read
+kernel_read_system_state(madmarbles_t)
+kernel_read_kernel_sysctls(madmarbles_t)
+kernel_read_net_sysctls(madmarbles_t)
+dev_read_urand(madmarbles_t)
+dev_read_rand(madmarbles_t)
+dev_rw_null(madmarbles_t)
+dev_read_sysfs(madmarbles_t)
+files_read_etc_files(madmarbles_t)
+miscfiles_read_localization(madmarbles_t)
+fs_getattr_all_fs(madmarbles_t)
+auth_read_passwd(madmarbles_t)
+logging_send_syslog_msg(madmarbles_t)
+
+# explicitly no execution of anything, no outbound connections, no ptrace
+gen_require(`
+	attribute port_type;
+')
+neverallow madmarbles_t self:capability sys_ptrace;
+neverallow madmarbles_t port_type:tcp_socket name_connect;

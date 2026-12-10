@@ -1,0 +1,7 @@
+/usr/local/bin/mad-marbles                  --  gen_context(system_u:object_r:madmarbles_exec_t,s0)
+/etc/mad-marbles(/.*)?                          gen_context(system_u:object_r:madmarbles_etc_t,s0)
+/etc/mad-marbles/tls(/.*)?                      gen_context(system_u:object_r:madmarbles_cert_t,s0)
+/var/lib/mad-marbles(/.*)?                      gen_context(system_u:object_r:madmarbles_var_lib_t,s0)
+/var/lib/private/mad-marbles(/.*)?              gen_context(system_u:object_r:madmarbles_var_lib_t,s0)
+/etc/systemd/system/mad-marbles.*           --  gen_context(system_u:object_r:madmarbles_unit_file_t,s0)
+/usr/lib/systemd/system/mad-marbles.*       --  gen_context(system_u:object_r:madmarbles_unit_file_t,s0)

@@ -1,0 +1,9 @@
+# Started by mad-marbles-certs-reload.path. The server re-reads the
+# certificate on SIGHUP (ExecReload of mad-marbles.service).
+[Unit]
+Description=Reload the Mad Marbles TLS certificate
+After=mad-marbles.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/systemctl try-reload-or-restart mad-marbles.service

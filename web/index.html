@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="synthwave">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#120626">
+<meta name="description" content="Mad Marbles: roll your marble down 22 isometric courses against the clock.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="app-version" content="{{VERSION}}">
+<title>{{TITLE}}</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/orbitron-latin-900-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/main.js"></script>
+</head>
+<body>
+<canvas id="game" aria-label="Mad Marbles playfield"></canvas>
+<div id="hud" class="hud hidden" aria-live="polite">
+  <div class="hud-left">
+    <div class="hud-box"><span class="hud-label">Score</span><span id="hud-score" class="hud-value">0</span></div>
+    <div class="hud-box"><span class="hud-label">Gems</span><span id="hud-gems" class="hud-value">0/0</span></div>
+    <div class="hud-box" id="hud-lives-box"><span class="hud-label">Marbles</span><span id="hud-lives" class="hud-value">∞</span></div>
+  </div>
+  <div class="hud-center">
+    <div id="hud-time" class="hud-time">60</div>
+    <div id="hud-level" class="hud-level">Level 1</div>
+  </div>
+  <div class="hud-right">
+    <button id="hud-pause" class="icon-btn" aria-label="Pause">❚❚</button>
+  </div>
+</div>
+<div id="fps" class="fps hidden"></div>
+<div id="banner" class="banner hidden"></div>
+<div id="touch" class="touch hidden" aria-hidden="true">
+  <div id="stick" class="stick"><div id="stick-knob" class="stick-knob"></div></div>
+  <button id="touch-brake" class="touch-btn">BRAKE</button>
+</div>
+<div id="screens"></div>
+<div id="toast" class="toast hidden" role="status"></div>
+<noscript><div class="noscript">Mad Marbles needs JavaScript.</div></noscript>
+</body>
+</html>

@@ -1,0 +1,44 @@
+{
+  "id": "mad-marbles",
+  "title": "Mad Marbles",
+  "tagline": "Roll, jump and race a glass marble down 22 isometric courses",
+  "description": "Guide your marble over twisting isometric tracks, ice, conveyors, springs and half-pipes before the clock runs out. Dodge steelies, munchers, birds and vacuums. Six difficulties from super easy to insane, with music for every course.",
+  "genre": "Racing",
+  "color": "#ff3fa4",
+  "command": "mad-marbles",
+  "args": ["-listen", "{address}", "-port", "{port}", "-data-dir", "{data}", "-trusted-proxies", "127.0.0.1/32,::1/128"],
+  "healthPath": "/healthz",
+  "idleStop": "30m",
+  "highScores": {
+    "paths": ["/api/scores?difficulty=all"],
+    "list": "entries",
+    "name": "name",
+    "score": "score",
+    "date": "date",
+    "detail": "difficulty",
+    "submitPath": "/api/scores"
+  },
+  "keys": {
+    "up": "ArrowUp",
+    "down": "ArrowDown",
+    "left": "ArrowLeft",
+    "right": "ArrowRight",
+    "a": "Space",
+    "b": "Escape",
+    "start": "Enter",
+    "select": "Escape"
+  },
+  "nativeGamepad": true,
+  "controls": [
+    { "keys": "← ↑ → ↓ / WASD / stick", "action": "Roll the marble" },
+    { "keys": "Space / Ⓧ / RT", "action": "Brake" },
+    { "keys": "Esc / P / Start", "action": "Pause" },
+    { "keys": "+ / −", "action": "Zoom" },
+    { "keys": "M", "action": "Mute music" }
+  ],
+  "source": {
+    "repo": "https://github.com/rom/Mad-marbels",
+    "build": "make build",
+    "install": ["bin/mad-marbles:mad-marbles"]
+  }
+}

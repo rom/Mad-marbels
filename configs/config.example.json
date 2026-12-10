@@ -1,0 +1,41 @@
+{
+  "listen": "0.0.0.0",
+  "port": 8443,
+  "dataDir": "/var/lib/mad-marbles",
+  "tlsCert": "/etc/mad-marbles/tls/fullchain.pem",
+  "tlsKey": "/etc/mad-marbles/tls/privkey.pem",
+  "httpRedirectPort": 8080,
+  "publicURL": "https://marbles.example.com",
+  "title": "Mad Marbles",
+  "scoresPerList": 10,
+  "frameAncestors": [],
+  "trustProxyHeaders": false,
+  "trustedProxies": [],
+  "logLevel": "info",
+  "logFormat": "text",
+  "accessLog": false,
+  "readTimeout": "10s",
+  "writeTimeout": "30s",
+  "idleTimeout": "2m",
+  "maxConnsPerIP": 64,
+  "rateLimit": { "perMinute": 120, "burst": 40 },
+  "sandbox": {
+    "enabled": true,
+    "user": "",
+    "group": "",
+    "noNewPrivs": true,
+    "landlock": true,
+    "seccomp": true,
+    "dropCapabilities": true
+  },
+  "game": {
+    "defaultDifficulty": "normal",
+    "difficulties": ["super-easy", "easy", "normal", "hard", "super-hard", "insane"],
+    "levelSelect": true,
+    "unlockAll": false,
+    "defaultTheme": "synthwave",
+    "musicVolume": 0.6,
+    "sfxVolume": 0.8,
+    "attractMode": 45
+  }
+}

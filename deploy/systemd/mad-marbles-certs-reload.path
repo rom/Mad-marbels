@@ -1,0 +1,13 @@
+# Reloads Mad Marbles when its TLS certificate changes (e.g. after a Let's
+# Encrypt renewal or a new self-signed certificate).
+# Enable with:  systemctl enable --now mad-marbles-certs-reload.path
+[Unit]
+Description=Watch the Mad Marbles TLS certificate for changes
+
+[Path]
+PathChanged=/etc/mad-marbles/tls/fullchain.pem
+PathChanged=/etc/mad-marbles/tls/privkey.pem
+Unit=mad-marbles-certs-reload.service
+
+[Install]
+WantedBy=multi-user.target
