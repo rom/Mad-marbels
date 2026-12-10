@@ -218,7 +218,7 @@ func (s *Server) headers(h http.Handler) http.Handler {
 		hd.Set("Cross-Origin-Resource-Policy", "same-origin")
 		hd.Set("Cross-Origin-Opener-Policy", "same-origin")
 		hd.Set("X-Permitted-Cross-Domain-Policies", "none")
-		hd.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), "+
+		hd.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), "+
 			"gyroscope=(self), accelerometer=(self), fullscreen=(self), gamepad=(self), autoplay=(self)")
 		if len(s.cfg.FrameAncestors) == 0 {
 			hd.Set("X-Frame-Options", "SAMEORIGIN")

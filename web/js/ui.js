@@ -19,7 +19,7 @@ export function currentName() { return current && current.name; }
 /** Shows a screen. opts: {name, dim, onBack, focus}. */
 export function show(node, opts = {}) {
   close(true);
-  const wrap = el('div', { class: 'screen' + (opts.dim ? ' dim' : '') }, node);
+  const wrap = el('div', { class: 'screen' + (opts.dim ? ' dim' : '') + (opts.name === 'title' ? ' title' : '') }, node);
   root().append(wrap);
   current = { node: wrap, ...opts };
   const first = opts.focus ? wrap.querySelector(opts.focus) : focusables(wrap)[0];

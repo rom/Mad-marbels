@@ -290,9 +290,9 @@ export class Renderer {
     const r = rng(ix * 7919 + iy * 104729);
     switch (k) {
       case K.GOAL: {
-        for (let u = 0; u < 4; u++) for (let v = 0; v < 4; v++) {
-          g.fillStyle = (u + v + ix + iy) & 1 ? 'rgba(20,20,26,0.92)' : 'rgba(255,255,255,0.92)';
-          g.fillRect(u / 4, v / 4, 0.25, 0.25);
+        for (let u = 0; u < 2; u++) for (let v = 0; v < 2; v++) {
+          g.fillStyle = (u + v) & 1 ? 'rgba(20,20,26,0.92)' : 'rgba(255,255,255,0.92)';
+          g.fillRect(u / 2, v / 2, 0.5, 0.5);
         }
         break;
       }

@@ -278,7 +278,7 @@ class App {
 
   banner(big, small, ms = 1500) {
     const b = document.getElementById('banner');
-    b.replaceChildren(el('div', { class: 'big' }, big), small ? el('div', { class: 'small' }, small) : null);
+    b.replaceChildren(...[el('div', { class: 'big' }, big), small ? el('div', { class: 'small' }, small) : null].filter(Boolean));
     b.classList.remove('hidden', 'hide', 'show');
     void b.offsetWidth;
     b.classList.add('show');
