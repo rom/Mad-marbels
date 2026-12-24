@@ -10,6 +10,7 @@ import * as input from './input.js';
 import * as settings from './settings.js';
 import { loadLevel } from './api.js';
 import { lerp, smooth, clamp } from './util.js';
+import { N_ } from './i18n.js';
 
 export class Game {
   constructor(renderer, hooks) {
@@ -172,7 +173,7 @@ export class Game {
         if (c > 0) { audio.play('beep', 1); this.hooks.onBanner && this.hooks.onBanner(String(c), '', 500); }
         else {
           audio.play('go');
-          this.hooks.onBanner && this.hooks.onBanner('GO!', '', 700);
+          this.hooks.onBanner && this.hooks.onBanner(N_('GO!'), '', 700);
           this.state = 'play';
         }
       }
@@ -272,7 +273,7 @@ export class Game {
           this.respawnAt = { x: best.x, y: best.y };
           audio.play('checkpoint');
           this.R.ring(best.x, best.y, best.z, '#4dffa6');
-          this.R.floatText(best.x, best.y, best.z, 'CHECKPOINT', '#4dffa6');
+          this.R.floatText(best.x, best.y, best.z, N_('CHECKPOINT'), '#4dffa6');
         }
       }
     }
@@ -418,7 +419,7 @@ export class Game {
     this.state = 'over';
     audio.stopMusic(0.6);
     audio.play('gameover');
-    this.hooks.onBanner && this.hooks.onBanner("TIME'S UP", '', 1800);
+    this.hooks.onBanner && this.hooks.onBanner(N_('TIME\'S UP'), '', 1800);
     setTimeout(() => this.finish('time'), 1900);
   }
 
@@ -426,7 +427,7 @@ export class Game {
     this.state = 'over';
     audio.stopMusic(0.6);
     audio.play('gameover');
-    this.hooks.onBanner && this.hooks.onBanner('GAME OVER', 'Out of marbles', 1800);
+    this.hooks.onBanner && this.hooks.onBanner(N_('GAME OVER'), N_('Out of marbles'), 1800);
     setTimeout(() => this.finish(reason), 1900);
   }
 

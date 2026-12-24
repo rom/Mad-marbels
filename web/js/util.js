@@ -1,5 +1,7 @@
 // Small helpers shared by every module.
 
+import { lang, locale } from './i18n.js';
+
 export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 export const lerp = (a, b, t) => a + (b - a) * t;
 export const smooth = (t) => t * t * (3 - 2 * t);
@@ -35,13 +37,18 @@ export function mix(a, b, t) {
   return [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
 }
 
-/** Creates an element: el('div', {class: 'x', onclick: f}, child, 'text'). */
+/**
+ * Creates an element: el('div', {class: 'x', onclick: f}, child, 'text').
+ * A child or attribute given as a function is a text that relabel() reads
+ * again after a language change.
+ */
 export function el(tag, attrs, ...children) {
   const e = document.createElement(tag);
   if (attrs) {
     for (const [k, v] of Object.entries(attrs)) {
       if (v === undefined || v === null || v === false) continue;
       if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+      else if (typeof v === 'function') { live.set(e, [...(live.get(e) || []), () => e.setAttribute(k, v())]); e.setAttribute(k, v()); }
       else if (k === 'class') e.className = v;
       else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
       else if (k === 'dataset') Object.assign(e.dataset, v);
@@ -51,9 +58,21 @@ export function el(tag, attrs, ...children) {
   }
   for (const c of children.flat(Infinity)) {
     if (c === null || c === undefined || c === false) continue;
-    e.append(c instanceof Node ? c : document.createTextNode(String(c)));
+    if (typeof c === 'function') {
+      const n = document.createTextNode(c());
+      live.set(n, [() => { n.nodeValue = c(); }]);
+      e.append(n);
+    } else e.append(c instanceof Node ? c : document.createTextNode(String(c)));
   }
   return e;
+}
+
+const live = new WeakMap(); // node -> functions that show its texts again
+
+/** Shows the live texts in an element again, in the current language. */
+export function relabel(root) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+  for (let n = root; n; n = walk.nextNode()) for (const f of live.get(n) || []) f();
 }
 
 export function fmtTime(s) {
@@ -67,7 +86,13 @@ export function fmtTime(s) {
 }
 
 export function fmtNum(n) {
-  return Math.round(n).toLocaleString('en-US');
+  return Math.round(n).toLocaleString(locale());
+}
+
+/** A number with a fixed number of decimals. */
+export function fmtDec(n, digits) {
+  const s = n.toFixed(digits);
+  return lang() === 'sv' ? s.replace('.', ',') : s;
 }
 
 export const isTouch = () => matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;

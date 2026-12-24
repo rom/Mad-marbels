@@ -20,6 +20,8 @@ before the clock runs out.
   course colours, marble colour and skin, quality, volumes.
 - **Responsive:** phones, tablets, desktops and TVs (couch play with a
   gamepad or remote).
+- **English and Swedish:** follows the browser, or pick a flag in the top
+  right corner.
 - **One static Go binary** with the browser client embedded. Configure it
   with flags, environment variables or a JSON file.
 - **Hardened for Linux:** Landlock, seccomp, capability drop,

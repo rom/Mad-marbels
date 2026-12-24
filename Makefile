@@ -9,15 +9,19 @@ PORT    ?= 8080
 # capability changes consistent across threads, so the sandbox skips them.
 export CGO_ENABLED = 0
 
-.PHONY: all build test vet check run dev autopilot certs clean
+.PHONY: all build test i18n-check vet check run dev autopilot certs clean
 
 all: check build
 
 build:
 	go build $(GOFLAGS) -ldflags '$(LDFLAGS)' -o $(BIN) ./cmd/mad-marbles
 
-test:
+test: i18n-check
 	go test ./...
+
+# Every text has a Swedish translation; needs Node.js.
+i18n-check:
+	node --test tools/i18n.test.mjs
 
 vet:
 	go vet ./...
