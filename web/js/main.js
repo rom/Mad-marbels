@@ -9,13 +9,18 @@ import { audio } from './audio.js';
 import { Renderer } from './render.js';
 import { Game } from './game.js';
 import { MENU_MUSIC, VICTORY_MUSIC, GAMEOVER_MUSIC } from './music.js';
-import { el, fmtTime, fmtNum, isTouch, framed } from './util.js';
+import { el, relabel, fmtTime, fmtNum, isTouch, framed } from './util.js';
+import { t as tr, N_, onLang, pickLang, setLang } from './i18n.js';
+import { mountFlags } from './flags.js';
 
 const FALLBACK_CONFIG = {
   title: 'Mad Marbles', version: 'offline', defaultDifficulty: 'normal', levelSelect: true, unlockAll: false,
   defaultTheme: 'synthwave', musicVolume: 0.6, sfxVolume: 0.8, attractMode: 0, scoresPerList: 10, levelCount: 22,
   points: { gem: 250, level: 1000, timePerSecond: 50, maxCarriedTime: 120 }, difficulties: [],
 };
+
+/** An error from the server; its parts are separate texts. */
+const errorText = (e) => e.message.split(': ').map((s) => tr(s)).join(': ');
 
 class App {
   constructor() {
@@ -24,13 +29,13 @@ class App {
     this.renderer = new Renderer(this.canvas);
     this.game = new Game(this.renderer, {
       onHud: (h) => this.updateHud(h),
-      onBanner: (big, small, ms) => this.banner(big, small, ms),
-      onLevel: (L) => this.banner(`Level ${L.id}`, `${L.name} — ${L.subtitle}`, 2300),
+      onBanner: (big, small, ms) => this.banner(() => tr(big), small && (() => tr(small)), ms),
+      onLevel: (L) => this.banner(() => tr('Level {n}', { n: L.id }), () => `${tr(L.name)} — ${tr(L.subtitle)}`, 2300),
       onComplete: (st) => ui.completeScreen(this, st, () => { ui.close(); this.game.next(); }),
       onFinish: (res) => this.finished(res),
       onLost: (reason) => {
-        const msg = { shatter: 'Shattered!', fall: 'Over the edge!', acid: 'Dissolved!', munch: 'Munched!', vacuum: 'Sucked in!' }[reason];
-        if (msg) this.banner(msg, '', 1200);
+        const msg = { shatter: N_('Shattered!'), fall: N_('Over the edge!'), acid: N_('Dissolved!'), munch: N_('Munched!'), vacuum: N_('Sucked in!') }[reason];
+        if (msg) this.banner(() => tr(msg), '', 1200);
       },
     });
     this.mode = 'menu';
@@ -48,6 +53,10 @@ class App {
     }
     this.cfg = cfg;
     settings.load(cfg);
+    setLang(pickLang(settings.get().lang));
+    mountFlags((code) => settings.save({ lang: code }));
+    onLang(() => this.relabel());
+    this.relabel();
     try {
       this.levels = (await api.levels()).levels;
     } catch (e) {
@@ -71,9 +80,17 @@ class App {
       if (this.mode === 'menu') audio.playMusic(MENU_MUSIC);
     };
     for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, unlock, { capture: true });
-    addEventListener('gamepadconnected', () => this.toast('Gamepad connected'));
+    addEventListener('gamepadconnected', () => this.toast(tr('Gamepad connected')));
     this.toTitle();
     requestAnimationFrame((t) => this.loop(t));
+  }
+
+  /** Shows every text on the page again after a language change. */
+  relabel() {
+    document.body.dataset.attract = tr('Press any key');
+    relabel(document.body);
+    if (this.hud) this.updateHud(this.hud);
+    ui.refocus();
   }
 
   bindGlobal() {
@@ -103,7 +120,7 @@ class App {
           const m = !settings.get().muted;
           settings.save({ muted: m });
           audio.setVolumes(settings.get().musicVolume, settings.get().sfxVolume, m);
-          this.toast(m ? 'Music off' : 'Music on');
+          this.toast(m ? tr('Music off') : tr('Music on'));
           break;
         }
         case 'fullscreen': this.toggleFullscreen(); break;
@@ -175,7 +192,7 @@ class App {
     try {
       await this.game.start({ difficulty: diff, level, practice, levelCount: this.cfg.levelCount, points: this.cfg.points });
     } catch (e) {
-      this.toast('Could not load the course: ' + e.message);
+      this.toast(tr('Could not load the course: {error}', { error: errorText(e) }));
       this.toTitle();
     }
   }
@@ -244,7 +261,7 @@ class App {
       try {
         await api.submit(entry);
       } catch (e) {
-        this.toast(e.status ? `Score not accepted: ${e.message}` : 'Offline: score saved on this device');
+        this.toast(e.status ? tr('Score not accepted: {error}', { error: errorText(e) }) : tr('Offline: score saved on this device'));
       }
       ui.scoresScreen(this, res.difficulty, { name: name.slice(0, 16), score: res.score }, () => this.toTitle());
     }, () => this.toTitle());
@@ -270,6 +287,7 @@ class App {
   }
 
   updateHud(h) {
+    this.hud = h;
     const $ = (id) => document.getElementById(id);
     $('hud-score').textContent = fmtNum(h.score);
     const gems = `${h.gems}/${h.gemsTotal}`;
@@ -282,9 +300,10 @@ class App {
     const t = $('hud-time');
     t.textContent = fmtTime(h.time);
     t.classList.toggle('low', h.time <= 10);
-    $('hud-level').textContent = `Level ${h.level} · ${h.name || ''}`;
+    $('hud-level').textContent = `${tr('Level {n}', { n: h.level })} · ${tr(h.name || '')}`;
   }
 
+  /** big and small are functions that return the text. */
   banner(big, small, ms = 1500) {
     const b = document.getElementById('banner');
     b.replaceChildren(...[el('div', { class: 'big' }, big), small ? el('div', { class: 'small' }, small) : null].filter(Boolean));

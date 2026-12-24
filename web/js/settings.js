@@ -1,20 +1,22 @@
 // Player settings, stored in localStorage. The server provides defaults
 // (/api/config) that apply until the player changes something.
 
+import { t, N_ } from './i18n.js';
+
 const KEY = 'madmarbles.settings.v1';
 const PROGRESS = 'madmarbles.progress.v1';
 
 export const ACTIONS = [
-  { id: 'up', label: 'Roll up' },
-  { id: 'down', label: 'Roll down' },
-  { id: 'left', label: 'Roll left' },
-  { id: 'right', label: 'Roll right' },
-  { id: 'brake', label: 'Brake' },
-  { id: 'pause', label: 'Pause / back' },
-  { id: 'zoomIn', label: 'Zoom in' },
-  { id: 'zoomOut', label: 'Zoom out' },
-  { id: 'mute', label: 'Mute music' },
-  { id: 'fullscreen', label: 'Fullscreen' },
+  { id: 'up', label: N_('Roll up') },
+  { id: 'down', label: N_('Roll down') },
+  { id: 'left', label: N_('Roll left') },
+  { id: 'right', label: N_('Roll right') },
+  { id: 'brake', label: N_('Brake') },
+  { id: 'pause', label: N_('Pause / back') },
+  { id: 'zoomIn', label: N_('Zoom in') },
+  { id: 'zoomOut', label: N_('Zoom out') },
+  { id: 'mute', label: N_('Mute music') },
+  { id: 'fullscreen', label: N_('Fullscreen') },
 ];
 
 export const DEFAULT_KEYS = {
@@ -31,37 +33,38 @@ export const DEFAULT_KEYS = {
 };
 
 export const MARBLE_COLORS = [
-  { id: 'aqua', name: 'Aqua', color: '#2de2ff' },
-  { id: 'ruby', name: 'Ruby', color: '#ff3b5c' },
-  { id: 'emerald', name: 'Emerald', color: '#2ee07a' },
-  { id: 'gold', name: 'Gold', color: '#ffc531' },
-  { id: 'violet', name: 'Violet', color: '#a86bff' },
-  { id: 'tangerine', name: 'Tangerine', color: '#ff8a1f' },
-  { id: 'pink', name: 'Bubblegum', color: '#ff6ec7' },
-  { id: 'pearl', name: 'Pearl', color: '#e9e6f5' },
+  { id: 'aqua', name: N_('Aqua'), color: '#2de2ff' },
+  { id: 'ruby', name: N_('Ruby'), color: '#ff3b5c' },
+  { id: 'emerald', name: N_('Emerald'), color: '#2ee07a' },
+  { id: 'gold', name: N_('Gold'), color: '#ffc531' },
+  { id: 'violet', name: N_('Violet'), color: '#a86bff' },
+  { id: 'tangerine', name: N_('Tangerine'), color: '#ff8a1f' },
+  { id: 'pink', name: N_('Bubblegum'), color: '#ff6ec7' },
+  { id: 'pearl', name: N_('Pearl'), color: '#e9e6f5' },
 ];
 
 export const MARBLE_SKINS = [
-  { id: 'glass', name: 'Glass swirl' },
-  { id: 'solid', name: 'Glossy' },
-  { id: 'striped', name: 'Beach ball' },
-  { id: 'cat', name: "Cat's eye" },
-  { id: 'chrome', name: 'Chrome' },
+  { id: 'glass', name: N_('Glass swirl') },
+  { id: 'solid', name: N_('Glossy') },
+  { id: 'striped', name: N_('Beach ball') },
+  { id: 'cat', name: N_('Cat\'s eye') },
+  { id: 'chrome', name: N_('Chrome') },
 ];
 
 export const UI_THEMES = [
-  { id: 'synthwave', name: 'Synthwave' },
-  { id: 'arcade', name: 'Arcade' },
-  { id: 'ocean', name: 'Ocean' },
-  { id: 'sunset', name: 'Sunset' },
-  { id: 'forest', name: 'Forest' },
-  { id: 'candy', name: 'Candy' },
-  { id: 'mono', name: 'High contrast' },
+  { id: 'synthwave', name: N_('Synthwave') },
+  { id: 'arcade', name: N_('Arcade') },
+  { id: 'ocean', name: N_('Ocean') },
+  { id: 'sunset', name: N_('Sunset') },
+  { id: 'forest', name: N_('Forest') },
+  { id: 'candy', name: N_('Candy') },
+  { id: 'mono', name: N_('High contrast') },
 ];
 
 export function defaults(server = {}) {
   return {
     name: '',
+    lang: '', // 'en' | 'sv'; '' follows the browser
     difficulty: server.defaultDifficulty || 'normal',
     keys: structuredClone(DEFAULT_KEYS),
     controlMode: 'screen', // 'screen': up rolls up the screen; 'iso': keys follow the grid diagonals
@@ -110,8 +113,12 @@ export function save(patch) {
 }
 
 export function reset() {
-  current = defaults(serverDefaults);
-  try { localStorage.removeItem(KEY); } catch (e) { /* ignore */ }
+  const lang = current.lang; // the language is not reset
+  current = { ...defaults(serverDefaults), lang };
+  try {
+    if (lang) localStorage.setItem(KEY, JSON.stringify({ lang }));
+    else localStorage.removeItem(KEY);
+  } catch (e) { /* ignore */ }
   for (const f of listeners) f(current);
   return current;
 }
@@ -138,7 +145,7 @@ export function maxReached() {
 /** Human readable name of a KeyboardEvent.code. */
 export function keyName(code) {
   if (!code) return '—';
-  const map = { Space: 'Space', Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
+  const map = { Space: t('Space'), Escape: 'Esc', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→',
     ShiftLeft: 'L-Shift', ShiftRight: 'R-Shift', ControlLeft: 'L-Ctrl', ControlRight: 'R-Ctrl', Enter: 'Enter',
     Equal: '=', Minus: '-', NumpadAdd: 'Num +', NumpadSubtract: 'Num -', Backspace: 'Bksp', Tab: 'Tab' };
   if (map[code]) return map[code];

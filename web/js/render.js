@@ -9,6 +9,7 @@
 
 import { K } from './level.js';
 import { clamp, lerp, rgb, shade, mix, hex, rng, TAU } from './util.js';
+import { t as tr } from './i18n.js';
 
 export const HW = 32; // half tile width (world-screen px)
 export const HH = 16; // half tile height
@@ -741,8 +742,8 @@ export class Renderer {
         g.strokeStyle = 'rgba(0,0,0,0.6)';
         g.lineWidth = 4;
         const yy = gy - 70 - Math.sin(t * 2) * 6;
-        g.strokeText('GOAL', gx, yy);
-        g.fillText('GOAL', gx, yy);
+        g.strokeText(tr('GOAL'), gx, yy);
+        g.fillText(tr('GOAL'), gx, yy);
       }
     }
   }
@@ -976,9 +977,9 @@ export class Renderer {
           g.textAlign = 'center';
           g.lineWidth = 4;
           g.strokeStyle = 'rgba(0,0,0,0.6)';
-          g.strokeText(p.text, p.x, p.y);
+          g.strokeText(tr(p.text), p.x, p.y);
           g.fillStyle = p.color;
-          g.fillText(p.text, p.x, p.y);
+          g.fillText(tr(p.text), p.x, p.y);
           break;
         case 'ring':
           g.strokeStyle = p.color;
